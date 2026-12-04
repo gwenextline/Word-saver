@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Saver</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --card: #ffffff; --text: #1f2328; --muted: #6b7078;
+    --border: #dcdad5; --accent: #2f5fd0; --accent-text: #ffffff;
+    --chip: #eef2fc; --danger: #c0392b; --warn-bg: #fff4d6; --warn-text: #6b4e00;
+    --ok: #1e7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17191c; --card: #212429; --text: #e8e9eb; --muted: #9aa0a8;
+      --border: #363a41; --accent: #6d95f2; --accent-text: #0e1320;
+      --chip: #2a3247; --danger: #ef6f61; --warn-bg: #3d3214; --warn-text: #f3d68b;
+      --ok: #5ccf96;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 4px 0 14px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 8px 0 4px; }
+  input[type=text], input[type=search], select {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .row > input { flex: 1; min-width: 0; }
+  button {
+    font: inherit; border-radius: 8px; padding: 10px 14px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    white-space: nowrap;
+  }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  button.small { padding: 4px 9px; font-size: .85rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    background: var(--chip); border: 1px solid transparent; border-radius: 999px;
+    padding: 4px 12px; font-size: .9rem;
+  }
+  .msg { font-size: .9rem; margin-top: 8px; min-height: 1.2em; }
+  .msg.error { color: var(--danger); }
+  .msg.ok { color: var(--ok); }
+  .banner {
+    background: var(--warn-bg); color: var(--warn-text); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 14px; font-size: .9rem;
+  }
+  .hidden { display: none !important; }
+  .titlerow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .titlerow h2 { margin: 0; }
+  #swapBtn { font-weight: 600; }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+  .catrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 2px; font-size: .85rem; color: var(--muted); }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { padding: 6px 12px; font-size: .9rem; border-radius: 999px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .catactions { display: flex; gap: 6px; }
+  .newcat { display: flex; gap: 6px; margin: 8px 0 2px; }
+  .newcat input { flex: 1; min-width: 0; }
+  select.movesel { width: auto; padding: 1px 6px; font-size: .78rem; border-radius: 999px; margin-left: 8px; background: var(--chip); }
+  .listhead {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px;
+    font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+    padding-bottom: 4px;
+  }
+  .listhead::after { content: ""; width: 62px; }
+  .badge {
+    font-size: .75rem; border-radius: 999px; padding: 1px 9px; margin-left: 8px;
+    border: 1px solid var(--border); background: var(--chip); color: var(--text);
+  }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .toolbar input[type=search] { flex: 1 1 180px; }
+  .toolbar select { flex: 0 0 auto; width: auto; }
+  .count { color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
+  ul.words { list-style: none; margin: 0; padding: 0; }
+  ul.words li {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px 10px;
+    align-items: center; padding: 9px 0; border-top: 1px solid var(--border);
+  }
+  ul.words li:first-child { border-top: 0; }
+  .en { font-weight: 600; overflow-wrap: anywhere; }
+  .en, .fr { border-radius: 4px; padding: 1px 3px; margin: -1px -3px; }
+  .fr { overflow-wrap: anywhere; }
+  .en[contenteditable]:focus, .fr[contenteditable]:focus { outline: 1px dashed var(--accent); }
+  .meta { grid-column: 1 / 3; font-size: .8rem; color: var(--muted); }
+  .actions { grid-row: 1 / 3; grid-column: 3; }
+  .empty { color: var(--muted); text-align: center; padding: 18px 0; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  #printList { display: none; }
+  .gamebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .gamebar .score { flex: 1 1 auto; font-size: .9rem; color: var(--muted); }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gcol { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .gcol h3 { margin: 0; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; text-align: center; }
+  .gcard {
+    white-space: normal; overflow-wrap: anywhere; min-height: 52px; padding: 10px 8px;
+    border-width: 2px; border-radius: 10px; font-size: .95rem;
+    transition: background-color .15s, border-color .15s, opacity .3s;
+  }
+  .gcard.sel { border-color: var(--accent); background: var(--chip); font-weight: 600; }
+  .gcard.ok { border-color: var(--ok); color: var(--ok); opacity: .45; cursor: default; }
+  .gcard.ok:disabled { opacity: .45; }
+  .gcard.bad { border-color: var(--danger); color: var(--danger); animation: shake .35s; }
+  select.gamedir { width: auto; padding: 4px 8px; font-size: .85rem; }
+  .quiz { text-align: center; padding: 14px 8px 18px; }
+  .quizlang { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .quizword { font-size: 1.6rem; font-weight: 600; overflow-wrap: anywhere; margin-top: 4px; }
+  #typeInput.good { border-color: var(--ok); }
+  #typeInput.wrong { border-color: var(--danger); }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  @media (prefers-reduced-motion: reduce) { .gcard.bad { animation: none; } }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 6px 0 20px; }
+  footer button { margin-top: 8px; }
+  .help h3 { font-size: .95rem; margin: 16px 0 6px; }
+  .help p, .help li { font-size: .92rem; }
+  .help p { margin: 6px 0; }
+  .help ol, .help ul { margin: 6px 0; padding-left: 22px; }
+  .help li { margin: 3px 0; }
+  .help code { background: var(--chip); border-radius: 4px; padding: 1px 5px; font-size: .85rem; overflow-wrap: anywhere; }
+
+  @media print {
+    body { background: #fff; color: #000; font-size: 12pt; }
+    main > *:not(#printList) { display: none !important; }
+    #printList { display: block; }
+    #printList h1 { font-size: 16pt; margin-bottom: 8pt; }
+    #printList h2 { font-size: 13pt; margin: 14pt 0 4pt; }
+    #printList table { width: 100%; border-collapse: collapse; }
+    #printList td, #printList th { border-bottom: 1px solid #bbb; padding: 4pt 6pt; text-align: left; width: 50%; }
+    #printList th { border-bottom: 2px solid #000; }
+    #printList tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Word Saver <span style="color:var(--muted);font-weight:400">EN ⇄ FR</span></h1>
+
+  <div id="storageBanner" class="banner hidden">
+    This browser won't keep your words on this page (storage is blocked for local files).
+    They will be lost when you close it — use <b>Export JSON</b> before closing.
+  </div>
+
+  <section class="card" aria-labelledby="tTitle">
+    <div class="titlerow">
+      <h2 id="tTitle">Translate</h2>
+      <button id="swapBtn" class="small" type="button" title="Switch translation direction" aria-label="Switch translation direction">EN → FR ⇄</button>
+    </div>
+    <div class="catrow">
+      <span id="catLabel">Category</span>
+      <div id="catSeg" class="seg" role="group" aria-labelledby="catLabel"></div>
+      <div class="catactions">
+        <button id="newCatBtn" class="small" type="button">+ New category</button>
+        <button id="delCatBtn" class="small danger" type="button">Delete category</button>
+      </div>
+    </div>
+    <form id="newCatForm" class="newcat hidden" autocomplete="off">
+      <input id="newCatInput" type="text" maxlength="40" placeholder="Name of the new category" aria-label="Name of the new category">
+      <button type="submit" class="small">Create</button>
+      <button id="newCatCancel" type="button" class="small">Cancel</button>
+    </form>
+    <form id="translateForm" autocomplete="off">
+      <label id="srcLabel" for="srcInput">English word</label>
+      <div class="row">
+        <input id="srcInput" type="text" inputmode="text" autocapitalize="none" spellcheck="false" placeholder="e.g. butterfly" autofocus>
+        <button id="translateBtn" class="primary" type="submit">Translate</button>
+      </div>
+    </form>
+    <label id="dstLabel" for="dstInput">French</label>
+    <input id="dstInput" type="text" autocomplete="off" spellcheck="false" placeholder="translation appears here, or type it">
+    <div id="chips" class="chips"></div>
+    <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    <div class="hint">Words are saved automatically and the fields are cleared for the next one. Tap an alternative to replace a translation, or edit it in the list.</div>
+  </section>
+
+  <section id="wordsCard" class="card" aria-labelledby="wTitle">
+    <h2 id="wTitle">My words — <span id="listName">Professional</span></h2>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search…" aria-label="Search words">
+      <select id="sort" aria-label="Sort">
+        <option value="date">Newest first</option>
+        <option value="az">A → Z (English)</option>
+        <option value="fraz">A → Z (French)</option>
+      </select>
+    </div>
+    <div id="count" class="count"></div>
+    <div id="listHead" class="listhead" aria-hidden="true"><span>English</span><span>French</span></div>
+    <ul id="list" class="words"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="gTitle">
+    <div class="titlerow">
+      <h2 id="gTitle">Games — <span id="gameName">Professional</span></h2>
+    </div>
+    <div id="gameMenu">
+      <div class="tools">
+        <button id="gameBtn" class="primary" type="button">Match cards</button>
+        <button id="typeBtn" class="primary" type="button">Type the translation</button>
+      </div>
+      <div class="hint">Both games use the words of the selected category. <b>Match cards</b>: link each English card to its French card (up to 6 pairs). <b>Type the translation</b>: a word is shown, type its translation (up to 10 words).</div>
+    </div>
+    <div id="gameArea" class="hidden">
+      <div class="gamebar" style="margin-top:10px">
+        <span id="gameScore" class="score" role="status" aria-live="polite"></span>
+        <button id="gameNew" class="small" type="button">New round</button>
+        <button id="gameStop" class="small" type="button">Stop</button>
+      </div>
+      <div class="board">
+        <div id="colEn" class="gcol" lang="en"></div>
+        <div id="colFr" class="gcol" lang="fr"></div>
+      </div>
+    </div>
+    <div id="typeArea" class="hidden">
+      <div class="gamebar" style="margin-top:10px">
+        <span id="typeScore" class="score" role="status" aria-live="polite"></span>
+        <select id="typeDir" class="gamedir" aria-label="Direction">
+          <option value="en-fr">EN → FR</option>
+          <option value="fr-en">FR → EN</option>
+        </select>
+        <button id="typeNew" class="small" type="button">New round</button>
+        <button id="typeStop" class="small" type="button">Stop</button>
+      </div>
+      <div class="quiz">
+        <div id="typeFrom" class="quizlang">English</div>
+        <div id="typeWord" class="quizword"></div>
+      </div>
+      <form id="typeForm" class="row" autocomplete="off">
+        <input id="typeInput" type="text" autocapitalize="none" spellcheck="false" aria-labelledby="typeTo">
+        <button id="typeOk" class="primary" type="submit">Check</button>
+      </form>
+      <div class="gamebar" style="margin:8px 0 0">
+        <span id="typeTo" class="score">Translation in French</span>
+        <button id="typeSkip" class="small" type="button">Show answer</button>
+      </div>
+    </div>
+    <div id="gameMsg" class="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="xTitle">
+    <h2 id="xTitle">Export &amp; backup</h2>
+    <div class="tools">
+      <button id="csvBtn" type="button">Export CSV</button>
+      <button id="jsonBtn" type="button">Export JSON</button>
+      <button id="importBtn" type="button">Import JSON</button>
+      <button id="printBtn" type="button">Print / notebook view</button>
+      <button id="clearBtn" type="button" class="danger">Delete all Professional words</button>
+      <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+    </div>
+    <div id="toolMsg" class="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    Words are stored in this browser only. Translations by MyMemory.<br>
+    <button id="helpBtn" class="small" type="button" aria-expanded="false" aria-controls="help">Help</button>
+  </footer>
+
+  <section id="help" class="card help hidden" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to use Word Saver</h2>
+    <p>Translate a word or phrase between English and French and keep the pair, to review later, copy into a notebook, or use in a learning game.</p>
+
+    <h3>Translate</h3>
+    <ol>
+      <li>Choose the direction with the <b>EN → FR ⇄</b> button. The page remembers your choice.</li>
+      <li>Choose the category: <b>Professional</b> (selected each time the page opens), <b>Familiar</b>, or one you created. Each category is a separate list of words: new words go into the selected one, and only its words are shown.</li>
+      <li>Paste or type a word and press <b>Enter</b>. The translation is <b>saved automatically</b>, in lowercase, and the fields are cleared for the next word.</li>
+      <li>If it's not right, tap one of the alternatives shown under the message: it replaces the saved translation. You can also edit it in the list.</li>
+    </ol>
+    <p>If the word is already in the selected list, the page shows your saved translation instead of replacing it, with the online suggestions as alternatives. The same word can be in several categories with different translations.</p>
+    <p><b>+ New category</b> opens a name field: type the name and press <b>Enter</b> (or <b>Create</b>); the new category is selected. <b>Delete category</b> deletes the selected category <b>and its words</b>, after a confirmation; at least one category always remains.</p>
+    <p>If no translation comes back (offline, for example), type it in the second field and press <b>Enter</b> to save it.</p>
+    <p>You can also open the page with a word in the address: <code>word-saver.html?w=butterfly</code> translates it from English to French and saves it as Professional.</p>
+
+    <h3>My words</h3>
+    <p>Shows the selected list, English on the left. Search, sort, tap either word to edit it, delete a word, or use <b>Move to…</b> to put a word in another category.</p>
+
+    <h3>Games</h3>
+    <p>Both games use the words of the selected category. While a game is running, the <b>My words</b> list is hidden so it can't give the answers away; it comes back when you press <b>Stop</b>.</p>
+    <ul>
+      <li><b>Match cards</b>: up to 6 English cards and their French cards are shuffled in two columns. Tap an English card, then the French card that goes with it (in any order). A right pair turns green; a wrong one shakes and shows the correct translation. You need at least 2 words.</li>
+      <li><b>Type the translation</b>: up to 10 words, one at a time. Type the translation and press <b>Enter</b>, then <b>Enter</b> again for the next word. Choose <b>EN → FR</b> or <b>FR → EN</b> next to the score. Missing accents and articles are forgiven ("reunion" or "la réunion" for "réunion"), and the exact spelling is shown. <b>Show answer</b> if you don't know.</li>
+    </ul>
+    <p><b>New round</b> picks other words.</p>
+
+    <h3>Export &amp; backup</h3>
+    <ul>
+      <li><b>Export CSV</b>: all categories, <code>english;french;category;date</code>. Opens with correct accents in LibreOffice or Excel.</li>
+      <li><b>Export JSON / Import JSON</b>: backup of all categories, and moving words between browsers or devices. Each word goes back into its own category (created if needed); words you already have there take the imported French.</li>
+      <li><b>Print / notebook view</b>: the selected list as a clean two-column English | Français page.</li>
+      <li><b>Delete all … words</b>: empties the selected category after a confirmation; the other categories are kept. It can't be undone, so export JSON first if you want a backup.</li>
+    </ul>
+
+    <h3>Things to know</h3>
+    <ul>
+      <li>Words are stored <b>in the browser you open the file with</b>. Chrome, Firefox and your phone each keep their own list; move words between them with Export/Import JSON.</li>
+      <li>Clearing the browser's site data deletes the list. Export JSON now and then.</li>
+      <li>Translation uses the free MyMemory service (no account, about 5000 words a day). It needs internet; offline, type the translation yourself and press Enter.</li>
+      <li>If the browser won't let a local file keep data, a yellow banner says so. Export before closing in that case.</li>
+    </ul>
+
+    <h3>Android</h3>
+    <p>Copy <code>word-saver.html</code> to the phone (for example into <code>Download/</code>) and open it from a file manager with Firefox or Chrome, or type <code>file:///sdcard/Download/word-saver.html</code> in Firefox. Some Android browsers don't keep data for local files: check that a saved word is still there after closing and reopening the page. If it isn't, export regularly.</p>
+  </section>
+
+  <div id="printList"></div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const KEY = 'wordSaver.words';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- storage ----------
+  let storageOk = true;
+  let memory = [];
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      const data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data : [];
+    } catch (e) { storageOk = false; return memory; }
+  }
+  function persist(words) {
+    memory = words;
+    try { localStorage.setItem(KEY, JSON.stringify(words)); }
+    catch (e) { storageOk = false; }
+    $('storageBanner').classList.toggle('hidden', storageOk);
+  }
+  // Probe storage up front so the banner shows before anything is lost.
+  try { localStorage.setItem(KEY + '.probe', '1'); localStorage.removeItem(KEY + '.probe'); }
+  catch (e) { storageOk = false; }
+  let words = load();
+  memory = words;
+
+  // Categories: each one is a separate list of words. Professional and Familiar exist at first.
+  const CATS_KEY = 'wordSaver.cats';
+  let cats = (() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(CATS_KEY) || 'null');
+      if (Array.isArray(c) && c.length && c.every((x) => x && typeof x.id === 'string' && typeof x.name === 'string')) return c;
+    } catch (e) {}
+    return [{ id: 'pro', name: 'Professional' }, { id: 'fam', name: 'Familiar' }];
+  })();
+  function saveCats() { try { localStorage.setItem(CATS_KEY, JSON.stringify(cats)); } catch (e) {} }
+  const hasCat = (id) => cats.some((c) => c.id === id);
+  const catName = (id) => (cats.find((c) => c.id === id) || {}).name || id;
+  // Clean entries saved before these fixes existed: HTML tags ('<g id="45">To eat</g>')
+  // and ending punctuation the other word doesn't have ('singing.' for 'chanter').
+  {
+    let dirty = false;
+    for (const w of words) {
+      for (const f of ['en', 'fr']) {
+        const c = decode(w[f]);
+        if (c && c !== w[f]) { w[f] = c; dirty = true; }
+      }
+      for (const [f, other] of [['en', 'fr'], ['fr', 'en']]) {
+        const c = tidyEnd(w[f], w[other]);
+        if (c && c !== w[f]) { w[f] = c; dirty = true; }
+      }
+      // Words saved before categories existed are Professional.
+      // Words saved before categories existed go to Professional;
+      // a word pointing to an unknown category gets that category back.
+      if (typeof w.cat !== 'string' || !w.cat) { w.cat = hasCat('pro') ? 'pro' : cats[0].id; dirty = true; }
+      else if (!hasCat(w.cat)) { cats.push({ id: w.cat, name: w.cat }); saveCats(); }
+    }
+    if (dirty) persist(words);
+  }
+  $('storageBanner').classList.toggle('hidden', storageOk);
+
+  const norm = (s) => s.trim().toLowerCase();
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ---------- direction ----------
+  const DIR_KEY = 'wordSaver.dir';
+  let dir = 'en-fr';
+  try { if (localStorage.getItem(DIR_KEY) === 'fr-en') dir = 'fr-en'; } catch (e) {}
+  const srcField = () => (dir === 'en-fr' ? 'en' : 'fr');
+  const dstField = () => (dir === 'en-fr' ? 'fr' : 'en');
+
+  // ---------- translate ----------
+  const srcInput = $('srcInput'), dstInput = $('dstInput');
+  const msg = $('msg'), chips = $('chips');
+
+  function applyDir() {
+    const enFr = dir === 'en-fr';
+    $('swapBtn').textContent = (enFr ? 'EN → FR' : 'FR → EN') + ' ⇄';
+    $('srcLabel').textContent = enFr ? 'English word' : 'Mot français';
+    $('dstLabel').textContent = enFr ? 'French' : 'English';
+    srcInput.placeholder = enFr ? 'e.g. butterfly' : 'ex. papillon';
+    srcInput.lang = enFr ? 'en' : 'fr';
+    dstInput.lang = enFr ? 'fr' : 'en';
+  }
+  applyDir();
+
+  function say(el, text, kind) {
+    el.textContent = text || '';
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function decode(s) {
+    // MyMemory answers come from a shared translation memory and can contain
+    // HTML tags (<g id="1">, <b>, <br/>), sometimes entity-encoded (&lt;b&gt;).
+    // Parse twice to decode entities and drop tags, then strip any leftovers.
+    // DOMParser never runs scripts or loads anything.
+    let t = String(s || '');
+    for (let i = 0; i < 2; i++) t = new DOMParser().parseFromString(t, 'text/html').body.textContent || '';
+    return t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^[-–—•*·:;,\s]+/, '')          // leading bullets/dashes ("- To eat")
+      .replace(/^["“«]\s*/, '').replace(/\s*["”»]$/, '');
+  }
+  // Drop ending punctuation the source doesn't have ("chanter" → "singing." → "singing").
+  // Kept when the source ends with punctuation too (e.g. a question "how are you?").
+  function tidyEnd(t, source) {
+    return /[.,;:!?…]$/.test(String(source || '').trim()) ? t : String(t || '').replace(/[\s.,;:!?…]+$/, '');
+  }
+  // Below this score, a "match" is a different sentence that merely looks similar.
+  const MIN_MATCH = 0.7;
+
+  async function translate(word) {
+    const pair = dir === 'en-fr' ? 'en|fr' : 'fr|en';
+    const url = 'https://api.mymemory.translated.net/get?langpair=' + pair + '&q=' + encodeURIComponent(word);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      const data = await res.json();
+      if (data.quotaFinished || data.responseStatus === 429) throw new Error('Daily translation limit reached.');
+      if (data.responseStatus && data.responseStatus !== 200) throw new Error(data.responseDetails || 'Translation failed.');
+      // Translations are stored in lowercase ("Arc-en-ciel" → "arc-en-ciel").
+      const lang = dir === 'en-fr' ? 'fr' : 'en';
+      const lower = (s) => s.toLocaleLowerCase(lang);
+      // Some answers are several translations joined by "/" ("écartez/écart/propager/…"):
+      // split them, the first becomes the translation, the others alternatives.
+      const raw = [(data.responseData && data.responseData.translatedText) || ''];
+      for (const m of (data.matches || [])) if (Number(m.match) >= MIN_MATCH) raw.push(m.translation || '');
+      const seen = new Set(), all = [];
+      for (const r of raw) {
+        for (const piece of decode(r).split(/\s*\/\s*/)) {
+          const t = tidyEnd(lower(decode(piece)), word);
+          if (!t || seen.has(norm(t)) || norm(t) === norm(word)) continue;
+          seen.add(norm(t)); all.push(t);
+        }
+      }
+      return { main: all[0] || '', alts: all.slice(1, 7) };
+    } finally { clearTimeout(timer); }
+  }
+
+  // ---------- category ----------
+  // Professional by default each time the page opens (or the first category if it was deleted).
+  const defaultCat = () => (hasCat('pro') ? 'pro' : cats[0].id);
+  let cat = defaultCat();
+
+  function renderCats() {
+    const seg = $('catSeg');
+    seg.innerHTML = '';
+    for (const c of cats) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = c.name;
+      b.setAttribute('aria-pressed', String(c.id === cat));
+      b.addEventListener('click', () => { setCat(c.id); srcInput.focus(); });
+      seg.appendChild(b);
+    }
+    const del = $('delCatBtn');
+    del.disabled = cats.length < 2;
+    del.title = cats.length < 2 ? 'At least one category is needed' : `Delete the “${catName(cat)}” category and its words`;
+  }
+
+  // Each category is its own list: the selection picks where new words go and which list is shown.
+  function setCat(c) {
+    cat = c;
+    renderCats();
+    $('listName').textContent = catName(c);
+    $('clearBtn').textContent = `Delete all ${catName(c)} words`;
+    chips.innerHTML = ''; say(msg, ''); say($('toolMsg'), '');
+    render();
+    stopGame();
+  }
+
+  // Inline name field (no prompt() pop-up: some browsers block or hide it).
+  const newCatForm = $('newCatForm'), newCatInput = $('newCatInput');
+  function closeNewCat() { newCatForm.classList.add('hidden'); newCatInput.value = ''; }
+  $('newCatBtn').addEventListener('click', () => {
+    if (!newCatForm.classList.contains('hidden')) { closeNewCat(); return; }
+    newCatForm.classList.remove('hidden'); newCatInput.focus();
+  });
+  $('newCatCancel').addEventListener('click', () => { closeNewCat(); srcInput.focus(); });
+  newCatInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeNewCat(); srcInput.focus(); } });
+  newCatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = newCatInput.value.trim().slice(0, 40);
+    if (!name) { newCatInput.focus(); return; }
+    if (cats.some((c) => norm(c.name) === norm(name))) { say(msg, `There is already a category named “${name}”.`, 'error'); newCatInput.select(); return; }
+    const c = { id: newId(), name };
+    cats.push(c); saveCats();
+    closeNewCat();
+    setCat(c.id);
+    say(msg, `Created ✓ “${name}”. New words now go into it.`, 'ok');
+    srcInput.focus();
+  });
+
+  $('delCatBtn').addEventListener('click', () => {
+    if (cats.length < 2) { say(msg, 'At least one category is needed.', 'error'); return; }
+    const name = catName(cat), n = inList().length;
+    const what = n ? ` and its ${n} word${n > 1 ? 's' : ''}` : '';
+    const tip = n ? '\n\nTip: cancel and use “Export JSON” first, or move its words to another category.' : '';
+    if (!confirm(`Delete the category “${name}”${what}? This can't be undone.${tip}`)) return;
+    const gone = cat;
+    words = words.filter((w) => w.cat !== gone); persist(words);
+    cats = cats.filter((c) => c.id !== gone); saveCats();
+    setCat(defaultCat());
+    say(msg, `Deleted the category “${name}”${what}.`, 'ok');
+  });
+
+  const inList = () => words.filter((w) => w.cat === cat);
+  const findBySrc = (word) => inList().find((w) => norm(w[srcField()] || '') === norm(word));
+
+  // Saved pairs are always written English first.
+  const pairText = (w) => `“${w.en}” → “${w.fr}” (${catName(w.cat)})`;
+
+  // Add a pair, or update the saved one with the same source word. Returns the entry.
+  function upsert(src, dst) {
+    src = src.trim(); dst = dst.trim();
+    if (!src || !dst) return null;
+    const s = srcField(), d = dstField();
+    let w = findBySrc(src);
+    if (w) {
+      w[d] = dst; w.updatedAt = new Date().toISOString();
+    } else {
+      w = { id: newId(), en: '', fr: '', cat, createdAt: new Date().toISOString() };
+      w[s] = src; w[d] = dst;
+      words.push(w);
+    }
+    persist(words); render();
+    return w;
+  }
+
+  function clearFields() {
+    srcInput.value = ''; dstInput.value = '';
+    srcInput.focus();
+  }
+
+  // Save what's typed in the two fields (used when the translation was typed by hand).
+  function saveTyped() {
+    const w = upsert(srcInput.value, dstInput.value);
+    if (!w) return;
+    say(msg, `Saved ✓ ${pairText(w)}`, 'ok');
+    chips.innerHTML = '';
+    clearFields();
+  }
+
+  // Alternatives stay after the fields are cleared; tapping one replaces the saved translation.
+  function showChips(entry, options) {
+    chips.innerHTML = '';
+    const d = dstField();
+    for (const a of options) {
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'chip'; c.textContent = a;
+      c.addEventListener('click', () => {
+        const w = words.find((x) => x.id === entry.id);
+        if (!w) { c.remove(); return; }
+        const old = w[d];
+        w[d] = a; w.updatedAt = new Date().toISOString();
+        persist(words); render();
+        c.textContent = old;   // the replaced translation becomes an alternative
+        say(msg, `Updated ✓ ${pairText(w)}`, 'ok');
+      });
+      chips.appendChild(c);
+    }
+  }
+
+  // Typing a new word: forget the previous word's alternatives.
+  srcInput.addEventListener('input', () => { chips.innerHTML = ''; say(msg, ''); });
+  // A translation typed by hand is saved on Enter or when leaving the field.
+  dstInput.addEventListener('change', saveTyped);
+  dstInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveTyped(); }
+  });
+  window.addEventListener('pagehide', () => { upsert(srcInput.value, dstInput.value); });
+
+  $('swapBtn').addEventListener('click', () => {
+    dir = dir === 'en-fr' ? 'fr-en' : 'en-fr';
+    try { localStorage.setItem(DIR_KEY, dir); } catch (e) {}
+    const s = srcInput.value; srcInput.value = dstInput.value; dstInput.value = s;
+    chips.innerHTML = ''; say(msg, '');
+    applyDir(); srcInput.focus();
+  });
+
+  $('translateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const word = srcInput.value.trim();
+    if (!word) { srcInput.focus(); return; }
+    if (dstInput.value.trim()) { saveTyped(); return; }   // translation already typed by hand
+    const btn = $('translateBtn');
+    btn.disabled = true; say(msg, 'Translating…');
+    chips.innerHTML = '';
+    try {
+      const { main, alts } = await translate(word);
+      const existing = findBySrc(word);
+      if (existing) {
+        const saved = existing[dstField()];
+        showChips(existing, [main, ...alts].filter((t) => t && norm(t) !== norm(saved)));
+        say(msg, `Already in your list: ${pairText(existing)}`);
+        clearFields();
+      } else if (main) {
+        const w = upsert(word, main);
+        showChips(w, alts);
+        say(msg, `Saved ✓ ${pairText(w)}`, 'ok');
+        clearFields();
+      } else {
+        say(msg, 'No translation found — type it yourself and press Enter to save it.', 'error');
+        dstInput.focus();
+      }
+    } catch (err) {
+      const offline = err.name === 'AbortError' || err instanceof TypeError;
+      const existing = findBySrc(word);
+      if (existing) {
+        say(msg, `Already in your list: ${pairText(existing)}`);
+        clearFields();
+      } else {
+        say(msg, (offline ? 'Could not reach the translation service (offline?).' : err.message) + ' Type the translation yourself and press Enter to save it.', 'error');
+        dstInput.focus();
+      }
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- list ----------
+  const list = $('list');
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+    catch (e) { return ''; }
+  }
+  function sorted(arr) {
+    const s = $('sort').value, c = (a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' });
+    const out = arr.slice();
+    if (s === 'az') out.sort((a, b) => c(a.en, b.en));
+    else if (s === 'fraz') out.sort((a, b) => c(a.fr, b.fr));
+    else out.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    return out;
+  }
+  function editable(el, word, field) {
+    el.contentEditable = 'true';
+    el.spellcheck = false;
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+    el.addEventListener('blur', () => {
+      const v = el.textContent.trim();
+      if (!v) { el.textContent = word[field]; return; }
+      if (v !== (word[field] || '')) { word[field] = v; word.updatedAt = new Date().toISOString(); persist(words); }
+    });
+  }
+  function render() {
+    const q = norm($('search').value || '');
+    const mine = inList();
+    const shown = sorted(mine).filter((w) => !q || norm(w.en).includes(q) || norm(w.fr).includes(q));
+    list.innerHTML = '';
+    $('listHead').classList.toggle('hidden', !shown.length);
+    $('count').textContent = mine.length
+      ? (q ? `${shown.length} of ${mine.length} words` : `${mine.length} word${mine.length > 1 ? 's' : ''}`)
+      : '';
+    if (!shown.length) {
+      const li = document.createElement('li');
+      li.className = 'empty'; li.style.display = 'block';
+      li.textContent = mine.length ? 'No match.' : `No ${catName(cat)} words yet — translate one above.`;
+      list.appendChild(li); return;
+    }
+    for (const w of shown) {
+      const li = document.createElement('li');
+      const en = document.createElement('div'); en.className = 'en'; en.textContent = w.en; editable(en, w, 'en');
+      const fr = document.createElement('div'); fr.className = 'fr'; fr.textContent = w.fr; editable(fr, w, 'fr');
+      en.title = fr.title = 'Tap to edit';
+      const actions = document.createElement('div'); actions.className = 'actions';
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'small danger'; del.textContent = 'Delete';
+      del.setAttribute('aria-label', `Delete ${w.en}`);
+      del.addEventListener('click', () => {
+        if (!confirm(`Delete “${w.en}” → “${w.fr}”?`)) return;
+        words = words.filter((x) => x.id !== w.id); persist(words); render();
+      });
+      actions.appendChild(del);
+      const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = fmtDate(w.createdAt);
+      // Move a word filed in the wrong category.
+      if (cats.length > 1) {
+        const move = document.createElement('select');
+        move.className = 'movesel';
+        move.setAttribute('aria-label', `Move ${w.en} to another category`);
+        move.add(new Option('Move to…', ''));
+        for (const c of cats) if (c.id !== w.cat) move.add(new Option(c.name, c.id));
+        move.addEventListener('change', () => {
+          const to = move.value;
+          if (!to) return;
+          if (words.some((x) => x.cat === to && norm(x.en) === norm(w.en))) {
+            say(msg, `“${w.en}” is already in the ${catName(to)} list.`, 'error'); move.value = ''; return;
+          }
+          w.cat = to; w.updatedAt = new Date().toISOString();
+          persist(words); render();
+          say(msg, `Moved ${pairText(w)}`, 'ok');
+        });
+        meta.appendChild(move);
+      }
+      li.append(en, fr, actions, meta);
+      list.appendChild(li);
+    }
+  }
+  $('search').addEventListener('input', render);
+  $('sort').addEventListener('change', render);
+
+  // ---------- export / import / print ----------
+  const toolMsg = $('toolMsg');
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  function download(name, text, type) {
+    const blob = new Blob([text], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const csvCell = (s) => {
+    s = String(s == null ? '' : s);
+    return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  $('csvBtn').addEventListener('click', () => {
+    if (!words.length) { say(toolMsg, 'Nothing to export yet.', 'error'); return; }
+    const rows = [['english', 'french', 'category', 'date']]
+      .concat(sorted(words).map((w) => [w.en, w.fr, catName(w.cat), (w.createdAt || '').slice(0, 10)]));
+    download(`words-${stamp()}.csv`, '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+    say(toolMsg, `Exported ${words.length} words to CSV.`, 'ok');
+  });
+  $('jsonBtn').addEventListener('click', () => {
+    if (!words.length) { say(toolMsg, 'Nothing to export yet.', 'error'); return; }
+    download(`words-${stamp()}.json`, JSON.stringify({ app: 'word-saver', version: 2, exportedAt: new Date().toISOString(), categories: cats, words }, null, 2), 'application/json');
+    say(toolMsg, `Exported ${words.length} words to JSON.`, 'ok');
+  });
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const incoming = Array.isArray(data) ? data : data.words;
+      if (!Array.isArray(incoming)) throw new Error('not a word list');
+      // Categories from the file: reuse one with the same id or name, otherwise create it.
+      const fileCats = Array.isArray(data.categories) ? data.categories : [];
+      const BUILTIN = { pro: 'Professional', fam: 'Familiar' };
+      const catFor = (id) => {
+        id = typeof id === 'string' && id ? id : 'pro';
+        if (hasCat(id)) return id;
+        const fc = fileCats.find((c) => c && c.id === id);
+        const name = String((fc && fc.name) || BUILTIN[id] || id).trim().slice(0, 40);
+        const same = cats.find((c) => norm(c.name) === norm(name));
+        if (same) return same.id;
+        cats.push({ id, name }); catsAdded++;
+        return id;
+      };
+      let added = 0, updated = 0, catsAdded = 0;
+      for (const w of incoming) {
+        if (!w || typeof w.en !== 'string' || typeof w.fr !== 'string' || !w.en.trim() || !w.fr.trim()) continue;
+        const wcat = catFor(w.cat);
+        const existing = words.find((x) => x.cat === wcat && norm(x.en) === norm(w.en));
+        if (existing) {
+          if (existing.fr !== w.fr.trim()) { existing.fr = w.fr.trim(); updated++; }
+        } else {
+          words.push({ id: w.id || newId(), en: w.en.trim(), fr: w.fr.trim(), cat: wcat, createdAt: w.createdAt || new Date().toISOString() });
+          added++;
+        }
+      }
+      persist(words); saveCats(); renderCats(); render();
+      say(toolMsg, `Imported: ${added} new, ${updated} updated` + (catsAdded ? `, ${catsAdded} new categor${catsAdded > 1 ? 'ies' : 'y'}.` : '.'), 'ok');
+    } catch (err) {
+      say(toolMsg, 'Could not read that file — expected a JSON export from Word Saver.', 'error');
+    }
+  });
+  $('helpBtn').addEventListener('click', () => {
+    const help = $('help'), open = help.classList.toggle('hidden') === false;
+    $('helpBtn').textContent = open ? 'Hide help' : 'Help';
+    $('helpBtn').setAttribute('aria-expanded', String(open));
+    if (open) help.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    const n = inList().length, name = catName(cat);
+    if (!n) { say(toolMsg, `The ${name} list is already empty.`, 'error'); return; }
+    if (!confirm(`Delete all ${n} ${name} word${n > 1 ? 's' : ''}? The other list is kept. This can't be undone.\n\nTip: cancel and use “Export JSON” first if you want a backup.`)) return;
+    words = words.filter((w) => w.cat !== cat); persist(words); render();
+    srcInput.value = ''; dstInput.value = ''; chips.innerHTML = ''; say(msg, '');
+    say(toolMsg, `Deleted ${n} ${name} word${n > 1 ? 's' : ''}.`, 'ok');
+  });
+
+  $('printBtn').addEventListener('click', () => {
+    const p = $('printList'); p.innerHTML = '';
+    // Prints the list currently shown, English on the left.
+    const h = document.createElement('h1'); h.textContent = `My words — ${catName(cat)} — ${fmtDate(new Date().toISOString())}`;
+    const t = document.createElement('table');
+    const head = t.insertRow(); ['English', 'Français'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; head.appendChild(th); });
+    for (const w of sorted(inList())) { const r = t.insertRow(); r.insertCell().textContent = w.en; r.insertCell().textContent = w.fr; }
+    p.append(h, t);
+    window.print();
+  });
+
+  // ---------- match game: link English cards to French cards ----------
+  const ROUND = 6;
+  let game = null;   // { pairs, left, errors, start, selEn, selFr }
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // While a game runs, the word list is hidden so it can't give the answers away.
+  function playing(area) {
+    for (const id of ['gameArea', 'typeArea']) $(id).classList.toggle('hidden', id !== area);
+    $('gameMenu').classList.toggle('hidden', !!area);
+    $('wordsCard').classList.toggle('hidden', !!area);
+  }
+
+  function stopGame() {
+    game = null; quiz = null;
+    playing(null);
+    $('gameName').textContent = catName(cat);
+    say($('gameMsg'), '');
+  }
+
+  function gameScore() {
+    if (!game) return;
+    const found = game.pairs.length - game.left;
+    $('gameScore').textContent = `${found} / ${game.pairs.length} pairs · ${game.errors} mistake${game.errors === 1 ? '' : 's'}`;
+  }
+
+  function newRound() {
+    // One card per English word and per French word, so each card has exactly one partner.
+    const seenEn = new Set(), seenFr = new Set(), pairs = [];
+    for (const w of shuffle(inList())) {
+      const e = norm(w.en || ''), f = norm(w.fr || '');
+      if (!e || !f || seenEn.has(e) || seenFr.has(f)) continue;
+      seenEn.add(e); seenFr.add(f); pairs.push(w);
+      if (pairs.length === ROUND) break;
+    }
+    if (pairs.length < 2) {
+      stopGame();
+      say($('gameMsg'), `Add at least 2 words to ${catName(cat)} to play.`, 'error');
+      return;
+    }
+    game = { pairs, left: pairs.length, errors: 0, start: Date.now(), selEn: null, selFr: null };
+    const makeCol = (el, field, title) => {
+      el.innerHTML = '';
+      const h = document.createElement('h3'); h.textContent = title; el.appendChild(h);
+      for (const w of shuffle(pairs)) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'gcard'; b.textContent = w[field];
+        b.dataset.id = w.id; b.dataset.side = field;
+        b.addEventListener('click', () => pick(b));
+        el.appendChild(b);
+      }
+    };
+    makeCol($('colEn'), 'en', 'English');
+    makeCol($('colFr'), 'fr', 'Français');
+    playing('gameArea');
+    say($('gameMsg'), '');
+    gameScore();
+    $('gTitle').scrollIntoView({ block: 'nearest' });
+  }
+
+  function pick(b) {
+    if (!game || b.classList.contains('ok')) return;
+    const key = b.dataset.side === 'en' ? 'selEn' : 'selFr';
+    if (game[key]) game[key].classList.remove('sel');
+    if (game[key] === b) { game[key] = null; return; }   // tap again to unselect
+    game[key] = b; b.classList.add('sel');
+    const a = game.selEn, f = game.selFr;
+    if (!a || !f) return;
+    game.selEn = game.selFr = null;
+    a.classList.remove('sel'); f.classList.remove('sel');
+    if (a.dataset.id === f.dataset.id) {
+      for (const x of [a, f]) { x.classList.add('ok'); x.disabled = true; }
+      game.left--;
+      if (!game.left) {
+        const secs = Math.round((Date.now() - game.start) / 1000);
+        const e = game.errors;
+        say($('gameMsg'), `Well done! ${game.pairs.length} pairs in ${secs} s, ${e ? e + ' mistake' + (e > 1 ? 's' : '') : 'no mistakes'}. Press “New round” to play again.`, 'ok');
+      } else say($('gameMsg'), '');
+    } else {
+      game.errors++;
+      const w = game.pairs.find((p) => p.id === a.dataset.id);
+      for (const x of [a, f]) { x.classList.add('bad'); setTimeout(() => x.classList.remove('bad'), 700); }
+      say($('gameMsg'), `Not a pair: “${w.en}” is “${w.fr}”.`, 'error');
+    }
+    gameScore();
+  }
+
+  // ---------- second game: type the translation ----------
+  const QUIZ = 10;
+  let quiz = null;   // { items, i, good, errors, dir, answered }
+  const typeInput = $('typeInput');
+  try { $('typeDir').value = localStorage.getItem('wordSaver.quizDir') === 'fr-en' ? 'fr-en' : 'en-fr'; } catch (e) {}
+
+  // Lenient comparison: no accents, no leading article ("la réunion" = "reunion", "to eat" = "eat").
+  const fold = (s) => norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'")
+    .replace(/^(?:(?:the|an?|to|le|la|les|un|une|des|du|de la)\s+|l'\s*)/, '')
+    .replace(/[.!?…]+$/, '').replace(/\s+/g, ' ').trim();
+  // A saved translation like "rapport, compte rendu" accepts each part too.
+  const answersOf = (t) => [t, ...t.split(/\s*[,;\/]\s*/)].filter(Boolean);
+
+  function quizScore() {
+    if (!quiz) return;
+    $('typeScore').textContent = `${Math.min(quiz.i + 1, quiz.items.length)} / ${quiz.items.length} · ${quiz.good} right`;
+  }
+
+  function newQuiz() {
+    const dirQ = $('typeDir').value, from = dirQ === 'en-fr' ? 'en' : 'fr';
+    const seen = new Set(), items = [];
+    for (const w of shuffle(inList())) {
+      const k = norm(w[from] || '');
+      if (!k || !(w.en || '').trim() || !(w.fr || '').trim() || seen.has(k)) continue;
+      seen.add(k); items.push(w);
+      if (items.length === QUIZ) break;
+    }
+    if (!items.length) {
+      stopGame();
+      say($('gameMsg'), `Add words to ${catName(cat)} to play.`, 'error');
+      return;
+    }
+    quiz = { items, i: 0, good: 0, errors: 0, dir: dirQ, answered: false };
+    $('typeOk').disabled = false;
+    playing('typeArea');
+    $('gTitle').scrollIntoView({ block: 'nearest' });
+    showQuestion();
+  }
+
+  function showQuestion() {
+    const w = quiz.items[quiz.i], enFr = quiz.dir === 'en-fr';
+    quiz.answered = false;
+    $('typeFrom').textContent = enFr ? 'English' : 'Français';
+    $('typeTo').textContent = enFr ? 'Type it in French' : 'Type it in English';
+    $('typeWord').textContent = enFr ? w.en : w.fr;
+    $('typeWord').lang = enFr ? 'en' : 'fr';
+    typeInput.lang = enFr ? 'fr' : 'en';
+    typeInput.value = ''; typeInput.readOnly = false; typeInput.className = '';
+    typeInput.placeholder = enFr ? 'traduction en français' : 'translation in English';
+    $('typeOk').textContent = 'Check';
+    $('typeSkip').disabled = false;
+    say($('gameMsg'), '');
+    quizScore();
+    typeInput.focus();
+  }
+
+  function answer(given) {
+    const w = quiz.items[quiz.i], target = quiz.dir === 'en-fr' ? w.fr : w.en;
+    const ok = given != null && answersOf(target).some((t) => norm(t) === norm(given));
+    const close = !ok && given != null && answersOf(target).some((t) => fold(t) === fold(given));
+    quiz.answered = true;
+    typeInput.readOnly = true;
+    $('typeSkip').disabled = true;
+    const last = quiz.i === quiz.items.length - 1;
+    $('typeOk').textContent = last ? 'Finish' : 'Next';
+    if (ok || close) {
+      quiz.good++;
+      typeInput.className = 'good';
+      say($('gameMsg'), close ? `Right ✓ — exact spelling: “${target}”.` : 'Right ✓', 'ok');
+    } else {
+      quiz.errors++;
+      typeInput.className = 'wrong';
+      say($('gameMsg'), `${given == null ? 'Answer' : 'No'}: “${quiz.dir === 'en-fr' ? w.en : w.fr}” is “${target}”.`, 'error');
+    }
+    quizScore();
+    $('typeOk').focus();
+  }
+
+  function nextQuestion() {
+    quiz.i++;
+    if (quiz.i < quiz.items.length) { showQuestion(); return; }
+    const n = quiz.items.length, g = quiz.good;
+    $('typeWord').textContent = g === n ? '🎉' : `${g} / ${n}`;
+    $('typeFrom').textContent = 'Score';
+    typeInput.value = ''; typeInput.readOnly = true; typeInput.className = '';
+    $('typeOk').textContent = 'Check'; $('typeOk').disabled = true; $('typeSkip').disabled = true;
+    say($('gameMsg'), `Finished: ${g} right out of ${n}. Press “New round” to play again.`, g === n ? 'ok' : '');
+    quiz = null;
+    $('typeNew').focus();
+  }
+
+  $('typeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!quiz) return;
+    if (quiz.answered) { nextQuestion(); return; }
+    const given = typeInput.value.trim();
+    if (!given) { typeInput.focus(); return; }
+    answer(given);
+  });
+  $('typeSkip').addEventListener('click', () => { if (quiz && !quiz.answered) answer(null); });
+  $('typeDir').addEventListener('change', () => {
+    try { localStorage.setItem('wordSaver.quizDir', $('typeDir').value); } catch (e) {}
+    newQuiz();
+  });
+  $('typeBtn').addEventListener('click', newQuiz);
+  $('typeNew').addEventListener('click', newQuiz);
+  $('typeStop').addEventListener('click', stopGame);
+
+  $('gameBtn').addEventListener('click', newRound);
+  $('gameNew').addEventListener('click', newRound);
+  $('gameStop').addEventListener('click', stopGame);
+
+  setCat(cat);   // draws the category buttons, labels and the list
+
+  // ---------- word passed in the URL: word-saver.html?w=butterfly (always EN → FR) ----------
+  const params = new URLSearchParams(location.search || location.hash.slice(1));
+  const fromUrl = (params.get('w') || '').trim();
+  if (fromUrl) {
+    if (dir !== 'en-fr') {
+      dir = 'en-fr';
+      try { localStorage.setItem(DIR_KEY, dir); } catch (e) {}
+      applyDir();
+    }
+    srcInput.value = fromUrl; dstInput.value = '';
+    // Drop the parameter so a reload doesn't look the word up again.
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('translateBtn').click();
+  }
+})();
+</script>
+</body>
+</html>
